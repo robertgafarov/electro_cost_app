@@ -1,0 +1,55 @@
+# База данных (данные пользователя)
+equipment.db
+backup/
+
+# Папка с данными приложения (на случай, если кто-то переопределит путь)
+Documents/ElectroCost/
+~/Documents/ElectroCost/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Виртуальные окружения
+venv/
+ENV/
+.env
+
+# PyCharm
+.idea/
+
+# VS Code
+.vscode/
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# Логи и дампы
+*.log
+*.sql.dump
+
+# ОС
+.DS_Store
+Thumbs.db

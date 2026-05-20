@@ -1,0 +1,29 @@
+from PyQt6.QtWidgets import QMainWindow, QTabWidget, QStatusBar
+from ui.components_view import ComponentsView
+from ui.assemblies_view import AssembliesView
+from ui.estimate_view import EstimateView
+
+class MainWindow(QMainWindow):
+    def __init__(self, db_manager):
+        super().__init__()
+        self.setWindowTitle("Калькулятор стоимости")
+        self.resize(1024, 768)
+
+        self.db_manager = db_manager
+
+        self.tabs = QTabWidget()
+        self.setCentralWidget(self.tabs)
+
+        self.components_view = ComponentsView(db_manager)
+        self.assemblies_view = AssembliesView(db_manager)
+        self.estimate_view = EstimateView(db_manager)
+
+        self.tabs.setTabPosition(QTabWidget.TabPosition.West) # Вкладки слева
+        self.tabs.addTab(self.estimate_view, "Смета")
+        self.tabs.addTab(self.assemblies_view, "Сборки")
+        self.tabs.addTab(self.components_view, "Компоненты")
+        
+
+        self.status_bar = QStatusBar()
+        self.setStatusBar(self.status_bar)
+        self.status_bar.showMessage("Готово")

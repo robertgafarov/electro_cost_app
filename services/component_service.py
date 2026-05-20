@@ -1,0 +1,102 @@
+# services/component_service.py
+import logging
+from typing import List, Optional
+from models.component import Component
+from database.db_manager import DatabaseManager
+import sqlite3
+
+# Создаем логгер для этого модуля
+logger = logging.getLogger("ElectroSmeta.Services.Component")
+
+class ComponentService:
+    def __init__(self, db_manager: DatabaseManager):
+        self.db_manager = db_manager
+
+    def get_all_components(self) -> List[Component]:
+        """Получает все компоненты из БД и возвращает список объектов Component."""
+        components = []
+        try:
+            conn = self.db_manager.get_connection()
+            cursor = conn.cursor()
+            cursor.execute(
+                "SELECT id, name, manufacturer, category, article, internal_id, unit, price, description FROM components"
+            )
+            rows = cursor.fetchall()
+            conn.close()
+
+            for row in rows:
+                comp = Component(
+                    id=row[0],
+                    name=row[1],
+                    manufacturer=row[2],
+                    category=row[3],
+                    article=row[4],
+                    internal_id=row[5],
+                    unit=row[6],
+                    price=row[7],
+                    description=row[8],
+                )
+                components.append(comp)
+            logger.debug(f"Загружено {len(components)} компонентов из БД")
+
+        except sqlite3.Error as e:
+            print(f"Ошибка при загрузке компонентов: {e}") # для отладки
+            logger.error(f"Ошибка при загрузке компонентов из БД: {e}")
+        return components
+
+    def add_component(self, comp: Component) -> Optional[int]:
+        """
+        Добавляем новый компонент в БД.
+        Возвращает id нового компонента или None, если артикул уже существует.
+        """
+        # 1. Проверяем, существует ли компонент с таким артикулом
+        if self._article_exists(comp.article):
+            print(f"Ошибка: компонент с артикулом '{comp.article}' уже существует.") # для отладки
+            logger.warning(f"Попытка добавить дубликат артикула: {comp.article}")
+            return None
+
+        # 2. Вставляем новый компонент
+        try:
+            conn = self.db_manager.get_connection()
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                INSERT INTO components 
+                (name, manufacturer, category, article, internal_id, unit, price, description)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+                (
+                    comp.name,
+                    comp.manufacturer,
+                    comp.category,
+                    comp.article,
+                    comp.internal_id,
+                    comp.unit,
+                    comp.price,
+                    comp.description,
+                ),
+            )
+            new_id = cursor.lastrowid
+            conn.commit()
+            conn.close()
+            logger.info(f"✅ Компонент добавлен: {comp.name} (ID: {new_id})")
+            return new_id
+        
+        except sqlite3.Error as e:
+            print(f"Ошибка при добавлении компонента: {e}") # для отладки
+            logger.error(f"Ошибка SQL при добавлении компонента: {e}")
+            return None
+
+    def _article_exists(self, article: str) -> bool:
+        """Проверяет, существует ли компонент с данным артикулом."""
+        try:
+            conn = self.db_manager.get_connection()
+            cursor = conn.cursor()
+            cursor.execute("SELECT 1 FROM components WHERE article = ?", (article,))
+            result = cursor.fetchone()
+            conn.close()
+            return result is not None
+        except sqlite3.Error as e:
+            print(f"Ошибка при проверке артикула: {e}") # для отладки
+            logger.error(f"Ошибка проверки артикула: {e}")
+            return False
