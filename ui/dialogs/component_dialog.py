@@ -23,6 +23,9 @@ class ComponentDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle("Добавить компонент")
         self.resize(500, 400)
+        
+        self.current_id = None
+        self.edit_mode = False
 
         self.setup_ui()
         self.setup_connections()
@@ -127,7 +130,7 @@ class ComponentDialog(QDialog):
 
         # Создаём объект Component
         comp = Component(
-            id=None,
+            id=self.current_id,
             name=name,
             manufacturer=self.manufacturer_combo.currentText().strip() or None,
             category=self.category_combo.currentText().strip() or None,
@@ -138,6 +141,26 @@ class ComponentDialog(QDialog):
             description=self.description_edit.toPlainText().strip() or None,
         )
 
+        # Отладка: видно в консоли
+        print(f"📦 Отправляем компонент: ID={comp.id}, Name={comp.name}")
+
         # Отправляем сигнал и закрываем окно
         self.component_accepted.emit(comp)
         self.accept()
+
+    def set_edit_data(self, component: Component):
+        """Переключает диалог в режим редактирования и заполняет поля."""
+        
+        self.current_id = component.id
+        self.edit_mode = True
+        self.setWindowTitle("Редактировать компонент")
+        self.save_button.setText("Сохранить изменения")
+
+        self.name_edit.setText(component.name)
+        self.manufacturer_combo.setEditText(component.manufacturer or "")
+        self.category_combo.setEditText(component.category or "")
+        self.article_edit.setText(component.article)
+        self.internal_id_edit.setText(component.internal_id or "")
+        self.unit_combo.setEditText(component.unit)
+        self.price_spin.setValue(component.price)
+        self.description_edit.setText(component.description or "")        

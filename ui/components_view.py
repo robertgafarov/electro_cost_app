@@ -1,4 +1,12 @@
-from PyQt6.QtWidgets import QWidget, QVBoxLayout, QPushButton, QTableView, QHeaderView
+from PyQt6.QtWidgets import (
+    QWidget,
+    QVBoxLayout,
+    QPushButton,
+    QTableView,
+    QHeaderView,
+    QMessageBox,
+    QAbstractItemView,
+)
 from PyQt6.QtCore import Qt
 from services.component_service import ComponentService
 from ui.models.component_table_model import ComponentTableModel
@@ -14,15 +22,24 @@ class ComponentsView(QWidget):
 
         layout = QVBoxLayout()
         self.table = QTableView()
+        # === ВЫДЕЛЕНИЕ СТРОК, А НЕ ЯЧЕЕК ===
+        self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        # ===================================
         layout.addWidget(self.table)
 
+        # Создаем кнопки
         btn_add = QPushButton("Добавить")
         btn_edit = QPushButton("Редактировать")
         btn_delete = QPushButton("Удалить")
         btn_import = QPushButton("Импорт из Excel")
 
-        # Подключаем обработчик
+        # Подключаем обработчик кнопок
         btn_add.clicked.connect(self.on_add_clicked)
+        btn_edit.clicked.connect(self.on_edit_selected)
+        btn_delete.clicked.connect(self.on_delete_clicked)
+
+        self.table.doubleClicked.connect(self.on_edit_clicked)  # ← двойной клик
 
         layout.addWidget(btn_add)
         layout.addWidget(btn_edit)
@@ -36,8 +53,11 @@ class ComponentsView(QWidget):
 
     def load_data(self):
         """Загружает компоненты из БД и обновляет таблицу."""
-        components = self.service.get_all_components()
-        model = ComponentTableModel(components)
+        # components = self.service.get_all_components()
+        self.components = (
+            self.service.get_all_components()
+        )  # кэшируем для быстрого доступа
+        model = ComponentTableModel(self.components)
         self.table.setModel(model)
 
         # Автоматически растягиваем столбцы
@@ -60,20 +80,91 @@ class ComponentsView(QWidget):
         """Открывает диалог добавления компонента."""
         # 1. Загружаем список производителей из БД
         manufacturers = self.service.get_all_manufacturers()
-        
+
         # 2. Создаём диалог и передаём список
         dialog = ComponentDialog(self)
         dialog.set_manufacturers(manufacturers)
-        
+
         # 3. Подключаем сигнал и открываем
         dialog.component_accepted.connect(self.on_component_accepted)
         dialog.exec()  # модальный режим
 
-    def on_component_accepted(self, component: Component):
-        """Вызывается при успешном добавлении компонента."""
-        comp_id = self.service.add_component(component)
-        if comp_id:
-            # Обновляем таблицу
+    def on_edit_clicked(self, index):
+        """Редактирование по двойному клику"""
+        if not index.isValid():
+            return
+        comp = self.components[index.row()]
+        self._open_edit_dialog(comp)
+
+    def on_edit_selected(self):
+        """Редактирование по кнопке"""
+        indexes = self.table.selectionModel().selectedRows()
+        if not indexes:
+            QMessageBox.information(
+                self, "Информация", "Выберите компонент для редактирования."
+            )
+            return
+        comp = self.components[indexes[0].row()]
+        self._open_edit_dialog(comp)
+
+    def _open_edit_dialog(self, comp: Component):
+        manufacturers = self.service.get_all_manufacturers()
+        dialog = ComponentDialog(self)
+        dialog.set_manufacturers(manufacturers)
+        dialog.set_edit_data(comp)
+        dialog.component_accepted.connect(self.on_component_accepted)
+        dialog.exec()
+
+    def on_component_accepted(self, comp: Component):
+        """Маршрутизация: добавление или обновление"""
+        print(f"🔄 View получил компонент: ID={comp.id}")
+
+        if comp.id is not None:
+            # Режим редактирования
+            success = self.service.update_component(comp)
+            action = "обновлён"
+        else:
+            # Режим добавления
+            new_id = self.service.add_component(comp)
+            success = new_id is not None
+            action = "добавлен"
+
+        if success:
+            print(f"✅ Компонент успешно {action}")
             self.load_data()
-        # Если не удалось (например, дубль артикула) — service уже напечатал ошибку
-        # В будущем можно показать QMessageBox
+        else:
+            QMessageBox.warning(
+                self,
+                "Ошибка",
+                "Не удалось сохранить.\nПроверьте уникальность артикула.",
+            )
+
+    def on_delete_clicked(self):
+        indexes = self.table.selectionModel().selectedRows()
+        if not indexes:
+            QMessageBox.information(
+                self, "Информация", "Выберите компонент для удаления."
+            )
+            return
+
+        comp = self.components[indexes[0].row()]
+        reply = QMessageBox.question(
+            self,
+            "Подтверждение",
+            f"Удалить '{comp.name}'?\nСвязи в сборках удалятся автоматически.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+        )
+        if reply == QMessageBox.StandardButton.Yes:
+            if self.service.delete_component(comp.id):
+                self.load_data()
+            else:
+                QMessageBox.warning(self, "Ошибка", "Не удалось удалить компонент.")
+
+    # def on_component_accepted(self, component: Component):
+    #     """Вызывается при успешном добавлении компонента."""
+    #     comp_id = self.service.add_component(component)
+    #     if comp_id:
+    #         # Обновляем таблицу
+    #         self.load_data()
+    #     # Если не удалось (например, дубль артикула) — service уже напечатал ошибку
+    #     # В будущем можно показать QMessageBox

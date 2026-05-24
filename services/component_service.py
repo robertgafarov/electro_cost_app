@@ -45,6 +45,7 @@ class ComponentService:
             logger.error(f"Ошибка при загрузке компонентов из БД: {e}")
         return components
 
+    # Кнопка Добавить компонент
     def add_component(self, comp: Component) -> Optional[int]:
         """
         Добавляем новый компонент в БД.
@@ -111,16 +112,77 @@ class ComponentService:
             logger.error(f"Ошибка при загрузке производителей: {e}")
         return manufacturers
 
-    def _article_exists(self, article: str) -> bool:
-        """Проверяет, существует ли компонент с данным артикулом."""
+    # Кнопка Редактировать компонент
+    def update_component(self, comp: Component) -> bool:
+        """Обновляет существующий компонент."""
+        if not comp.id:
+            logger.error("Попытка обновить компонент без ID")
+            return False
+
+        if self._article_exists(comp.article, exclude_id=comp.id):
+            logger.warning(f"Артикул '{comp.article}' уже занят другим компонентом")
+            return False
+
         try:
             conn = self.db_manager.get_connection()
             cursor = conn.cursor()
-            cursor.execute("SELECT 1 FROM components WHERE article = ?", (article,))
+            cursor.execute(
+                """
+                UPDATE components SET
+                    name = ?, manufacturer = ?, category = ?, article = ?,
+                    internal_id = ?, unit = ?, price = ?, description = ?
+                WHERE id = ?
+            """,
+                (
+                    comp.name,
+                    comp.manufacturer,
+                    comp.category,
+                    comp.article,
+                    comp.internal_id,
+                    comp.unit,
+                    comp.price,
+                    comp.description,
+                    comp.id,
+                ),
+            )
+            conn.commit()
+            conn.close()
+            logger.info(f"Компонент обновлён: ID {comp.id}")
+            return True
+        except sqlite3.Error as e:
+            logger.error(f"Ошибка SQL при обновлении: {e}")
+            return False
+
+    # Кнопка Удалить компонент
+    def delete_component(self, component_id: int) -> bool:
+        """Удаляет компонент. Связи в сборках удалятся автоматически (CASCADE)."""
+        try:
+            conn = self.db_manager.get_connection()
+            cursor = conn.cursor()
+            cursor.execute("DELETE FROM components WHERE id = ?", (component_id,))
+            conn.commit()
+            conn.close()
+            logger.info(f"Компонент удалён: ID {component_id}")
+            return True
+        except sqlite3.Error as e:
+            logger.error(f"Ошибка SQL при удалении: {e}")
+            return False
+
+    # Проверка компонента на дублирование
+    def _article_exists(self, article: str, exclude_id: int = None) -> bool:
+        try:
+            conn = self.db_manager.get_connection()
+            cursor = conn.cursor()
+            if exclude_id:
+                cursor.execute(
+                    "SELECT 1 FROM components WHERE article = ? AND id != ?",
+                    (article, exclude_id),
+                )
+            else:
+                cursor.execute("SELECT 1 FROM components WHERE article = ?", (article,))
             result = cursor.fetchone()
             conn.close()
             return result is not None
         except sqlite3.Error as e:
-            print(f"Ошибка при проверке артикула: {e}")  # для отладки
             logger.error(f"Ошибка проверки артикула: {e}")
             return False
