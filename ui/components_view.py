@@ -38,6 +38,7 @@ class ComponentsView(QWidget):
         btn_add.clicked.connect(self.on_add_clicked)
         btn_edit.clicked.connect(self.on_edit_selected)
         btn_delete.clicked.connect(self.on_delete_clicked)
+        btn_import.clicked.connect(self.on_import_clicked)
 
         self.table.doubleClicked.connect(self.on_edit_clicked)  # ← двойной клик
 
@@ -160,6 +161,35 @@ class ComponentsView(QWidget):
             else:
                 QMessageBox.warning(self, "Ошибка", "Не удалось удалить компонент.")
 
+    def on_import_clicked(self):
+        from PyQt6.QtWidgets import QFileDialog
+        from utils.excel_importer import import_components_from_excel
+        
+        file_path, _ = QFileDialog.getOpenFileName(
+            self, "Импорт из Excel", "", "Excel Files (*.xlsx *.xls)"
+        )
+        if not file_path:
+            return
+        
+        components, errors = import_components_from_excel(file_path)
+        
+        # Сохраняем в БД
+        added = 0
+        for comp in components:
+            if self.service.add_component(comp):
+                added += 1
+        
+        # Показываем результат
+        message = f"✅ Добавлено: {added}\n"
+        if errors:
+            message += f"⚠️ Пропущено: {len(errors)}\n\n" + "\n".join(errors[:5])
+            if len(errors) > 5:
+                message += f"\n... и ещё {len(errors) - 5}"
+        
+        from PyQt6.QtWidgets import QMessageBox
+        QMessageBox.information(self, "Результат импорта", message)
+        self.load_data()
+        
     # def on_component_accepted(self, component: Component):
     #     """Вызывается при успешном добавлении компонента."""
     #     comp_id = self.service.add_component(component)
