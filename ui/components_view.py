@@ -58,7 +58,14 @@ class ComponentsView(QWidget):
 
     def on_add_clicked(self):
         """Открывает диалог добавления компонента."""
+        # 1. Загружаем список производителей из БД
+        manufacturers = self.service.get_all_manufacturers()
+        
+        # 2. Создаём диалог и передаём список
         dialog = ComponentDialog(self)
+        dialog.set_manufacturers(manufacturers)
+        
+        # 3. Подключаем сигнал и открываем
         dialog.component_accepted.connect(self.on_component_accepted)
         dialog.exec()  # модальный режим
 

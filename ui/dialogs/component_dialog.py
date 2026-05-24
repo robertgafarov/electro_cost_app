@@ -13,7 +13,7 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtCore import pyqtSignal
 from models.component import Component
-
+from typing import List
 
 class ComponentDialog(QDialog):
     # Сигнал: передаёт готовый объект Component при нажатии "Сохранить"
@@ -37,8 +37,9 @@ class ComponentDialog(QDialog):
 
         # Производитель
         layout.addWidget(QLabel("Производитель"))
-        self.manufacturer_edit = QLineEdit()
-        layout.addWidget(self.manufacturer_edit)
+        self.manufacturer_combo = QComboBox()
+        self.manufacturer_combo.setEditable(True)  # Можно вписать нового
+        layout.addWidget(self.manufacturer_combo)
 
         # Категория
         layout.addWidget(QLabel("Категория"))
@@ -98,6 +99,12 @@ class ComponentDialog(QDialog):
 
         self.setLayout(layout)
 
+    def set_manufacturers(self, manufacturers: List[str]):
+        """Заполняет выпадающий список производителями из БД."""
+        self.manufacturer_combo.clear()
+        if manufacturers:
+            self.manufacturer_combo.addItems(manufacturers)
+
     def setup_connections(self):
         self.save_button.clicked.connect(self.on_save)
         self.cancel_button.clicked.connect(self.reject)
@@ -122,7 +129,7 @@ class ComponentDialog(QDialog):
         comp = Component(
             id=None,
             name=name,
-            manufacturer=self.manufacturer_edit.text().strip() or None,
+            manufacturer=self.manufacturer_combo.currentText().strip() or None,
             category=self.category_combo.currentText().strip() or None,
             article=article,
             internal_id=self.internal_id_edit.text().strip() or None,

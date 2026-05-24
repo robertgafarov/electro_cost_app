@@ -8,6 +8,7 @@ import sqlite3
 # Создаем логгер для этого модуля
 logger = logging.getLogger("ElectroSmeta.Services.Component")
 
+
 class ComponentService:
     def __init__(self, db_manager: DatabaseManager):
         self.db_manager = db_manager
@@ -40,7 +41,7 @@ class ComponentService:
             logger.debug(f"Загружено {len(components)} компонентов из БД")
 
         except sqlite3.Error as e:
-            print(f"Ошибка при загрузке компонентов: {e}") # для отладки
+            print(f"Ошибка при загрузке компонентов: {e}")  # для отладки
             logger.error(f"Ошибка при загрузке компонентов из БД: {e}")
         return components
 
@@ -51,7 +52,9 @@ class ComponentService:
         """
         # 1. Проверяем, существует ли компонент с таким артикулом
         if self._article_exists(comp.article):
-            print(f"Ошибка: компонент с артикулом '{comp.article}' уже существует.") # для отладки
+            print(
+                f"Ошибка: компонент с артикулом '{comp.article}' уже существует."
+            )  # для отладки
             logger.warning(f"Попытка добавить дубликат артикула: {comp.article}")
             return None
 
@@ -81,11 +84,32 @@ class ComponentService:
             conn.close()
             logger.info(f"✅ Компонент добавлен: {comp.name} (ID: {new_id})")
             return new_id
-        
+
         except sqlite3.Error as e:
-            print(f"Ошибка при добавлении компонента: {e}") # для отладки
+            print(f"Ошибка при добавлении компонента: {e}")  # для отладки
             logger.error(f"Ошибка SQL при добавлении компонента: {e}")
             return None
+
+    def get_all_manufacturers(self) -> List[str]:
+        """Возвращает отсортированный список уникальных производителей из БД."""
+        manufacturers = []
+        try:
+            conn = self.db_manager.get_connection()
+            cursor = conn.cursor()
+            # DISTINCT убирает дубли, IS NOT NULL отсекает пустые записи
+            cursor.execute("""
+                SELECT DISTINCT manufacturer 
+                FROM components 
+                WHERE manufacturer IS NOT NULL AND manufacturer != '' 
+                ORDER BY manufacturer
+            """)
+            rows = cursor.fetchall()
+            conn.close()
+            manufacturers = [row[0] for row in rows]
+            logger.debug(f"Загружено {len(manufacturers)} уникальных производителей")
+        except sqlite3.Error as e:
+            logger.error(f"Ошибка при загрузке производителей: {e}")
+        return manufacturers
 
     def _article_exists(self, article: str) -> bool:
         """Проверяет, существует ли компонент с данным артикулом."""
@@ -97,6 +121,6 @@ class ComponentService:
             conn.close()
             return result is not None
         except sqlite3.Error as e:
-            print(f"Ошибка при проверке артикула: {e}") # для отладки
+            print(f"Ошибка при проверке артикула: {e}")  # для отладки
             logger.error(f"Ошибка проверки артикула: {e}")
             return False
