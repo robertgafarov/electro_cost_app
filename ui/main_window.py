@@ -2,8 +2,12 @@ from PyQt6.QtWidgets import QMainWindow, QTabWidget, QStatusBar
 from ui.components_view import ComponentsView
 from ui.assemblies_view import AssembliesView
 from ui.estimate_view import EstimateView
+from PyQt6.QtCore import pyqtSignal
 
 class MainWindow(QMainWindow):
+    # Сигнал для уведомления об изменении каталога компонентов
+    components_changed = pyqtSignal() 
+
     def __init__(self, db_manager):
         super().__init__()
         self.setWindowTitle("Калькулятор стоимости")
@@ -16,6 +20,7 @@ class MainWindow(QMainWindow):
 
         self.components_view = ComponentsView(db_manager)
         self.assemblies_view = AssembliesView(db_manager)
+        self.assemblies_view.set_components_view(self.components_view)
         self.estimate_view = EstimateView(db_manager)
 
         self.tabs.setTabPosition(QTabWidget.TabPosition.West) # Вкладки слева

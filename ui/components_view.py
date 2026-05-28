@@ -12,7 +12,8 @@ from services.component_service import ComponentService
 from ui.models.component_table_model import ComponentTableModel
 from ui.dialogs.component_dialog import ComponentDialog  # ← новый импорт
 from models.component import Component
-
+import logging
+logger = logging.getLogger("ElectroSmeta.UI.ComponentsView")
 
 class ComponentsView(QWidget):
     def __init__(self, db_manager):
@@ -51,9 +52,18 @@ class ComponentsView(QWidget):
 
         # --- Загружаем данные и подключаем модель ---
         self.load_data()
+        
+        #  Подписываемся на сигнал обновления каталога
+        main_win = self.window()
+        if hasattr(main_win, 'components_changed'):
+            main_win.components_changed.connect(self.load_data)
+            logger.info("✅ Подписан на сигнал components_changed")
+        else:
+            logger.warning("⚠️ Сигнал components_changed не найден в MainWindow")
 
     def load_data(self):
         """Загружает компоненты из БД и обновляет таблицу."""
+        logger.info("🔄 Обновление таблицы компонентов...")
         # components = self.service.get_all_components()
         self.components = (
             self.service.get_all_components()
@@ -81,10 +91,12 @@ class ComponentsView(QWidget):
         """Открывает диалог добавления компонента."""
         # 1. Загружаем список производителей из БД
         manufacturers = self.service.get_all_manufacturers()
+        categories = self.service.get_all_categories()  # ← Загружаем категории
 
         # 2. Создаём диалог и передаём список
         dialog = ComponentDialog(self)
         dialog.set_manufacturers(manufacturers)
+        dialog.set_categories(categories)         # ← Передаём в диалог
 
         # 3. Подключаем сигнал и открываем
         dialog.component_accepted.connect(self.on_component_accepted)
@@ -110,8 +122,10 @@ class ComponentsView(QWidget):
 
     def _open_edit_dialog(self, comp: Component):
         manufacturers = self.service.get_all_manufacturers()
+        categories = self.service.get_all_categories()  # ← Загружаем категории
         dialog = ComponentDialog(self)
         dialog.set_manufacturers(manufacturers)
+        dialog.set_categories(categories)         # ← Передаём в диалог
         dialog.set_edit_data(comp)
         dialog.component_accepted.connect(self.on_component_accepted)
         dialog.exec()

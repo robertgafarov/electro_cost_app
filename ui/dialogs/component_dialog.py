@@ -47,17 +47,17 @@ class ComponentDialog(QDialog):
         # Категория
         layout.addWidget(QLabel("Категория"))
         self.category_combo = QComboBox()
-        self.category_combo.addItems(
-            [
-                "Автоматика",
-                "Коммутация",
-                "Питание",
-                "Шкафы/Корпуса",
-                "Кабель/Провод",
-                "Датчики",
-                "Другое",
-            ]
-        )
+        # self.category_combo.addItems(
+        #     [
+        #         "Автоматика",
+        #         "Коммутация",
+        #         "Питание",
+        #         "Шкафы/Корпуса",
+        #         "Кабель/Провод",
+        #         "Датчики",
+        #         "Другое",
+        #     ]
+        # )
         self.category_combo.setEditable(True)  # Можно ввести свою
         layout.addWidget(self.category_combo)
 
@@ -164,3 +164,9 @@ class ComponentDialog(QDialog):
         self.unit_combo.setEditText(component.unit)
         self.price_spin.setValue(component.price)
         self.description_edit.setText(component.description or "")        
+
+    def set_categories(self, categories: List[str]):
+        """Заполняет выпадающий список категориями из БД."""
+        self.category_combo.clear()
+        if categories:
+            self.category_combo.addItems(categories)

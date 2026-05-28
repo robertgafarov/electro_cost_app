@@ -18,26 +18,36 @@ LOG_FILE = APP_DATA_DIR / "electro_smeta.log"
 
 logging.basicConfig(
     level=logging.INFO,  # Уровень детализации (DEBUG, INFO, WARNING, ERROR)
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
     handlers=[
-        logging.FileHandler(LOG_FILE, encoding='utf-8'), # Запись в файл
-        logging.StreamHandler(sys.stdout)                # Вывод в консоль
-    ]
+        logging.FileHandler(LOG_FILE, encoding="utf-8"),  # Запись в файл
+        logging.StreamHandler(sys.stdout),  # Вывод в консоль
+    ],
 )
 logger = logging.getLogger("ElectroSmeta.Main")
 # ==============================
+
 
 def main():
     logger.info("🚀 Запуск приложения ЭлектроСмета")
     try:
         app = QApplication(sys.argv)
         app.setApplicationName("Калькулятор Смета")
-    
+
         if qss_path.exists():
             with open(qss_path, "r", encoding="utf-8") as f:
-                app.setStyleSheet(f.read()) 
+                app.setStyleSheet(f.read())
 
         db_path = get_database_path()
+
+        # Логирование пути к БД (исправленная версия)
+        import os
+
+        logger.info(f"📂 Путь к базе данных: {db_path}")
+        logger.info(
+            f"📂 Файл существует: {os.path.exists(db_path)}"
+        )  # ← Используем os.path
+
         db_manager = DatabaseManager(db_path)
         db_manager.init_database()
 
@@ -47,7 +57,7 @@ def main():
         print("Загружено компонентов:", len(comps))
         for c in comps:
             print(f"- {c.name} ({c.article}) — {c.price} руб.")
-        # ----------------------------------------------------    
+        # ----------------------------------------------------
 
         # --- ТЕСТ ДОБАВЛЕНИЯ (удалите позже) ---
         # new_comp = Component(
@@ -75,10 +85,11 @@ def main():
         window.show()
 
         sys.exit(app.exec())
-    
+
     except Exception as e:
         # Если приложение упадет с фатальной ошибкой, мы запишем её в лог
         logger.critical(f"💥 Критическая ошибка запуска: {e}", exc_info=True)
+
 
 if __name__ == "__main__":
     main()

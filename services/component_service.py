@@ -186,3 +186,21 @@ class ComponentService:
         except sqlite3.Error as e:
             logger.error(f"Ошибка проверки артикула: {e}")
             return False
+
+    def get_all_categories(self) -> List[str]:
+        """Возвращает отсортированный список уникальных категорий из БД."""
+        try:
+            conn = self.db_manager.get_connection()
+            cursor = conn.cursor()
+            cursor.execute("""
+                SELECT DISTINCT category 
+                FROM components 
+                WHERE category IS NOT NULL AND category != '' 
+                ORDER BY category
+            """)
+            rows = cursor.fetchall()
+            conn.close()
+            return [row[0] for row in rows]
+        except sqlite3.Error as e:
+            logger.error(f"Ошибка при загрузке категорий: {e}")
+            return []
