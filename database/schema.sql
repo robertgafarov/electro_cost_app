@@ -61,8 +61,8 @@ CREATE TABLE IF NOT EXISTS project_items (
     component_id INTEGER,
     quantity REAL NOT NULL DEFAULT 1,
     FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
-    FOREIGN KEY (assembly_id) REFERENCES assemblies(id) ON DELETE CASCADE,
-    FOREIGN KEY (component_id) REFERENCES components(id) ON DELETE CASCADE,
+    FOREIGN KEY (assembly_id) REFERENCES assemblies(id) ON DELETE SET NULL,
+    FOREIGN KEY (component_id) REFERENCES components(id) ON DELETE SET NULL,
     CHECK ((assembly_id IS NOT NULL AND component_id IS NULL) OR
            (assembly_id IS NULL AND component_id IS NOT NULL))
 );
