@@ -27,16 +27,27 @@ logging.basicConfig(
 logger = logging.getLogger("ElectroSmeta.Main")
 # ==============================
 
+def get_resource_path(relative_path: str) -> Path:
+    """Работает и из исходников, и из exe."""
+    if getattr(sys, 'frozen', False):
+        return Path(sys._MEIPASS) / relative_path
+    else:
+        return Path(__file__).parent / relative_path
+
 
 def main():
     logger.info("🚀 Запуск приложения ЭлектроСмета")
     try:
         app = QApplication(sys.argv)
+        qss_path = get_resource_path("style.qss")
         app.setApplicationName("Калькулятор Смета")
 
         if qss_path.exists():
             with open(qss_path, "r", encoding="utf-8") as f:
                 app.setStyleSheet(f.read())
+            print(f"✅ Стили загружены: {qss_path}")
+        else:
+            print(f"⚠️ Файл стилей не найден: {qss_path}")    
 
         db_path = get_database_path()
 
@@ -49,7 +60,7 @@ def main():
         )  # ← Используем os.path
 
         db_manager = DatabaseManager(db_path)
-        db_manager.init_database()
+        db_manager.init_db()
 
         # В main.py, после создания db_manager:
         service = ComponentService(db_manager)
