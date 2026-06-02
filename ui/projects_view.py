@@ -24,6 +24,7 @@ class ProjectsView(QWidget):
         super().__init__()
         self.db_manager = db_manager
         self.service = ProjectService(db_manager)
+        self.status_manager = None  # Будет установлен из MainWindow
         self.assemblies_view = None  # Для доступа к сборкам при добавлении в проект
 
         layout = QVBoxLayout()
@@ -52,6 +53,10 @@ class ProjectsView(QWidget):
 
         self.setLayout(layout)
         self.load_data()
+
+    def set_status_manager(self, status_manager):
+        """Получает ссылку на менеджер статус-бара."""
+        self.status_manager = status_manager
 
     def set_assemblies_view(self, assemblies_view):
         """Сохраняет ссылку на AssembliesView для доступа к данным сборок."""

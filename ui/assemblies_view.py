@@ -27,6 +27,7 @@ class AssembliesView(QWidget):
         super().__init__()
         self.db_manager = db_manager
         self.service = AssemblyService(db_manager)
+        self.status_manager = None  # Будет установлен из MainWindow
         self.components_view = None  # Ссылка для обновления каталога компонентов
 
         layout = QVBoxLayout()
@@ -61,6 +62,10 @@ class AssembliesView(QWidget):
 
         self.setLayout(layout)
         self.load_data()
+
+    def set_status_manager(self, status_manager):
+        """Получает ссылку на менеджер статус-бара."""
+        self.status_manager = status_manager
 
     def set_components_view(self, components_view):
         """Сохраняет ссылку на ComponentsView для прямого обновления."""

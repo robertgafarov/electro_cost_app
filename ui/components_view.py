@@ -20,6 +20,7 @@ class ComponentsView(QWidget):
         super().__init__()
         self.db_manager = db_manager
         self.service = ComponentService(db_manager)
+        self.status_manager = None  # Будет установлен из MainWindow
 
         layout = QVBoxLayout()
         self.table = QTableView()
@@ -60,6 +61,10 @@ class ComponentsView(QWidget):
             logger.info("✅ Подписан на сигнал components_changed")
         else:
             logger.warning("⚠️ Сигнал components_changed не найден в MainWindow")
+
+    def set_status_manager(self, status_manager):
+        """Получает ссылку на менеджер статус-бара."""
+        self.status_manager = status_manager
 
     def load_data(self):
         """Загружает компоненты из БД и обновляет таблицу."""
