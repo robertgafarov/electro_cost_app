@@ -37,8 +37,15 @@ def get_resource_path(relative_path: str) -> Path:
 
 def main():
     logger.info("🚀 Запуск приложения ЭлектроСмета")
+
+    # === НОВОЕ: Загрузка настроек ===
+    from utils.settings_manager import SettingsManager
+    settings_manager = SettingsManager(APP_DATA_DIR)
+    settings = settings_manager.load()
+
     try:
         app = QApplication(sys.argv)
+        app.setProperty("settings_manager", settings_manager)
         qss_path = get_resource_path("style.qss")
         app.setApplicationName("Калькулятор Смета")
 

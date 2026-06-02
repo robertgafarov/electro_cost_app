@@ -20,7 +20,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name='ElectroSmeta',           # Имя exe-файла
+    name='ProjectApp',           # Имя exe-файла
     debug=False,
     strip=False,
     upx=True,                       # Сжатие (уменьшает размер)
