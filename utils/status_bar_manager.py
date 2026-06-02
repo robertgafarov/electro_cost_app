@@ -35,7 +35,7 @@ class StatusBarManager:
 
     def show_success(self, message: str, duration_ms: int = 3000):
         """Показывает сообщение об успехе."""
-        self._show_message(f"✅ {message}", "#107c10", duration_ms)
+        self._show_message(f"✅ {message}", "#010c01", duration_ms)
 
     def show_warning(self, message: str, duration_ms: int = 5000):
         """Показывает предупреждение."""

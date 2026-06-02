@@ -93,11 +93,15 @@ class ProjectsView(QWidget):
             new_id = self.service.add_project(project)
             if new_id:
                 self.load_data()
+                if self.status_manager:
+                    self.status_manager.show_success(f"Проект «{name}» создан")
                 # Сразу открываем редактирование для добавления позиций
                 project.id = new_id
                 self._open_edit_dialog(project)
             else:
                 QMessageBox.warning(self, "Ошибка", "Не удалось создать проект.")
+                if self.status_manager:
+                    self.status_manager.show_error("Не удалось создать проект")
 
     def on_edit_clicked(self):
         indexes = self.table.selectionModel().selectedRows()
@@ -132,8 +136,12 @@ class ProjectsView(QWidget):
 
         if success:
             self.load_data()
+            if self.status_manager:
+                self.status_manager.show_success(f"Проект «{project.name}» сохранён")
         else:
             QMessageBox.warning(self, "Ошибка", "Не удалось сохранить проект.")
+            if self.status_manager:
+                self.status_manager.show_error("Не удалось сохранить проект")
 
     def on_delete_clicked(self):
         indexes = self.table.selectionModel().selectedRows()
@@ -151,6 +159,8 @@ class ProjectsView(QWidget):
         if reply == QMessageBox.StandardButton.Yes:
             if self.service.delete_project(proj.id):
                 self.load_data()
+                if self.status_manager:
+                    self.status_manager.show_success(f"Проект «{proj.name}» удалён")
 
     def on_export_clicked(self):
         """Экспорт сметы проекта в Excel."""
@@ -172,13 +182,15 @@ class ProjectsView(QWidget):
 
         if file_path:
             if export_project_to_excel(proj, file_path):
-                QMessageBox.information(
-                    self, "Успех",
-                    f"Смета экспортирована:\n{file_path}\n\n"
-                    f"Позиций: {proj.items_count}\n"
-                    f"Итого: {proj.total_cost:,} ₽".replace(",", " ")
-                )
+                if self.status_manager:
+                    self.status_manager.show_success(
+                        f"Экспорт завершён: {proj.name} ({proj.total_cost:,} ₽)".replace(
+                            ",", " "
+                        )
+                    )
             else:
                 QMessageBox.warning(
                     self, "Ошибка", "Не удалось экспортировать смету.\nСм. лог."
                 )
+                if self.status_manager:
+                    self.status_manager.show_error("Ошибка экспорта сметы")

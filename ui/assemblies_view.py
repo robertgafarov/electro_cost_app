@@ -126,6 +126,8 @@ class AssembliesView(QWidget):
         if reply == QMessageBox.StandardButton.Yes:
             if self.service.delete_assembly(asm.id):
                 self.load_data()
+                if self.status_manager:
+                    self.status_manager.show_success(f"Сборка «{asm.code}» удалена")
 
     def on_duplicate_clicked(self):
         from ui.dialogs.assembly_dialog import AssemblyDialog
@@ -173,12 +175,17 @@ class AssembliesView(QWidget):
             self.load_data()
             # Обновляем каталог компонентов, если он доступен
             self._refresh_components_view()
+            if self.status_manager:
+                action = "обновлена" if assembly.id else "создана"
+                self.status_manager.show_success(f"Сборка «{assembly.code}» {action}")
         else:
             QMessageBox.warning(
                 self,
                 "Ошибка",
                 "Не удалось сохранить сборку. Проверьте уникальность кода.",
             )
+            if self.status_manager:
+                self.status_manager.show_error("Не удалось сохранить сборку")
 
     # === Экспорт и Импорт ===
 
@@ -199,13 +206,14 @@ class AssembliesView(QWidget):
 
         if file_path:
             if export_assembly_to_excel(asm, file_path):
-                QMessageBox.information(
-                    self, "Успех", f"Сборка экспортирована:\n{file_path}"
-                )
+                if self.status_manager:
+                    self.status_manager.show_success(f"Экспорт завершён: {asm.code}")
             else:
                 QMessageBox.warning(
                     self, "Ошибка", "Не удалось экспортировать сборку.\nСм. лог."
                 )
+                if self.status_manager:
+                    self.status_manager.show_error("Ошибка экспорта")
 
     def on_import_clicked(self):
         """Импорт сборки из Excel с обработкой новых компонентов."""
@@ -321,13 +329,10 @@ class AssembliesView(QWidget):
             # Обновляем каталог компонентов после импорта
             self._refresh_components_view()
 
-            QMessageBox.information(
-                self,
-                "Импорт завершён",
-                f"✅ Позиций: {len(ready_items)}\n"
-                f"🆕 Новых: {len(new_components)}\n"
-                f"⚠️ Ошибок: {len(errors)}",
-            )
+            if self.status_manager:
+                self.status_manager.show_success(
+                    f"Импорт завершён: {len(ready_items)} поз., {len(new_components)} новых"
+                )
 
         except Exception as e:
             logger.critical(f"💥 Критическая ошибка импорта: {e}", exc_info=True)

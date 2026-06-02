@@ -34,12 +34,7 @@ class MainWindow(QMainWindow):
         self.assemblies_view = AssembliesView(db_manager)
         self.projects_view = ProjectsView(db_manager)
         self.assemblies_view.set_components_view(self.components_view)
-
-        # Передаём статус-менеджер во view для обратной связи
-        self.projects_view.set_status_manager(self.status_manager)
-        self.assemblies_view.set_status_manager(self.status_manager)
-        self.components_view.set_status_manager(self.status_manager)
-
+        
         self.tabs.setTabPosition(QTabWidget.TabPosition.West)  # Вкладки слева
         self.tabs.addTab(self.projects_view, "Проекты")
         self.tabs.addTab(self.assemblies_view, "Сборки")
@@ -63,9 +58,16 @@ class MainWindow(QMainWindow):
         self.setStatusBar(self.status_bar)
         self.status_bar.addPermanentWidget(btn_settings)  # Кнопка справа в статус-баре
 
-        # Создаём менеджер статус-бара
+         # Создаём менеджер статус-бара
         self.status_manager = StatusBarManager(self.status_bar)
         self.status_manager.update_context("Готово к работе")
+
+        # Передаём статус-менеджер во view для обратной связи
+        self.projects_view.set_status_manager(self.status_manager)
+        self.assemblies_view.set_status_manager(self.status_manager)
+        self.components_view.set_status_manager(self.status_manager)
+
+        
 
     def _open_settings(self):
         """Открывает диалог настроек."""

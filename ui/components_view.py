@@ -152,12 +152,16 @@ class ComponentsView(QWidget):
         if success:
             print(f"✅ Компонент успешно {action}")
             self.load_data()
+            if self.status_manager:
+                self.status_manager.show_success(f"Компонент «{comp.name}» {action}")
         else:
             QMessageBox.warning(
                 self,
                 "Ошибка",
                 "Не удалось сохранить.\nПроверьте уникальность артикула.",
             )
+            if self.status_manager:
+                self.status_manager.show_error("Не удалось сохранить компонент")
 
     def on_delete_clicked(self):
         indexes = self.table.selectionModel().selectedRows()
@@ -177,6 +181,8 @@ class ComponentsView(QWidget):
         if reply == QMessageBox.StandardButton.Yes:
             if self.service.delete_component(comp.id):
                 self.load_data()
+                if self.status_manager:
+                    self.status_manager.show_success(f"Компонент «{comp.name}» удалён")
             else:
                 QMessageBox.warning(self, "Ошибка", "Не удалось удалить компонент.")
 
@@ -205,15 +211,7 @@ class ComponentsView(QWidget):
             if len(errors) > 5:
                 message += f"\n... и ещё {len(errors) - 5}"
         
-        from PyQt6.QtWidgets import QMessageBox
-        QMessageBox.information(self, "Результат импорта", message)
+        if self.status_manager:
+            self.status_manager.show_success(f"Импорт завершён: {added} компонентов")
         self.load_data()
         
-    # def on_component_accepted(self, component: Component):
-    #     """Вызывается при успешном добавлении компонента."""
-    #     comp_id = self.service.add_component(component)
-    #     if comp_id:
-    #         # Обновляем таблицу
-    #         self.load_data()
-    #     # Если не удалось (например, дубль артикула) — service уже напечатал ошибку
-    #     # В будущем можно показать QMessageBox
