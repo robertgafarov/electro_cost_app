@@ -1,0 +1,125 @@
+/* Базовый шрифт для всего приложения */
+* {
+    font-family: "Segoe UI", "Arial", sans-serif;
+    font-size: 10pt;
+    color: #e0e0e0;
+}
+
+/* Основной фон приложения */
+QWidget {
+    background-color: #2b2b2b;
+}
+
+/* Таблицы */
+QTableView {
+    font-size: 11pt;
+    gridline-color: #3e3e3e;
+    background-color: #1e1e1e;
+    alternate-background-color: #252525;
+    color: #e0e0e0;
+    selection-background-color: #0078d7;
+    selection-color: #ffffff;
+}
+
+/* Кнопки */
+QPushButton {
+    font-weight: bold;
+    padding: 6px 12px;
+    background-color: #3e3e3e;
+    color: #e0e0e0;
+    border: 1px solid #555555;
+    border-radius: 3px;
+}
+
+QPushButton:hover {
+    background-color: #4e4e4e;
+}
+
+QPushButton:pressed {
+    background-color: #2e2e2e;
+}
+
+/* Поля ввода */
+QLineEdit, QTextEdit, QComboBox, QSpinBox, QDoubleSpinBox {
+    background-color: #1e1e1e;
+    color: #e0e0e0;
+    border: 1px solid #555555;
+    border-radius: 3px;
+    padding: 4px;
+}
+
+/* Заголовки колонок */
+QHeaderView::section {
+    background-color: #3e3e3e;
+    color: #e0e0e0;
+    font-weight: bold;
+    padding: 4px;
+    border: 1px solid #555555;
+}
+
+/* Стиль для самих вкладок (кнопок) */
+QTabBar::tab {
+    min-width: 30px;
+    max-width: 30px;
+    min-height: 145px;
+    max-height: 145px;
+
+    font-family: "Segoe UI";
+    font-size: 12pt;
+    font-weight: bold;
+    padding: 8px 20px;
+    background-color: #3e3e3e;
+    color: #c0c0c0;
+    border: 1px solid #555555;
+    border-bottom: none;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    margin-right: 2px;
+}
+
+/* Стиль для активной (выбранной) вкладки */
+QTabBar::tab:selected {
+    background-color: #2b2b2b;
+    color: #ffffff;
+    border-bottom: 2px solid #0078d7;
+}
+
+/* Стиль при наведении мыши */
+QTabBar::tab:hover {
+    background-color: #4e4e4e;
+}
+
+/* Диалоги */
+QDialog {
+    background-color: #2b2b2b;
+}
+
+/* MessageBox */
+QMessageBox {
+    background-color: #2b2b2b;
+}
+
+QMessageBox QLabel {
+    color: #e0e0e0;
+}
+
+/* Статус-бар */
+QStatusBar {
+    background-color: #1e1e1e;
+    color: #c0c0c0;
+}
+
+/* Скроллбары */
+QScrollBar:vertical {
+    background-color: #1e1e1e;
+    width: 12px;
+}
+
+QScrollBar::handle:vertical {
+    background-color: #555555;
+    border-radius: 6px;
+}
+
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+    height: 0px;
+}

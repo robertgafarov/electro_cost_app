@@ -90,18 +90,35 @@ class SettingsDialog(QDialog):
             self.db_path_input.setText(file_path)
 
     def apply_and_close(self):
+        """Сохраняет настройки и перезапускает приложение при изменении пути БД."""
         new_theme = "light" if self.theme_combo.currentText() == "Светлая" else "dark"
+        old_theme = self.settings_model.get_theme()
         self.settings_model.set_theme(new_theme)
 
         new_path = self.db_path_input.text()
-        if new_path and os.path.exists(new_path):
-            self.settings_model.set_db_path(new_path)
-        elif new_path:
-            QMessageBox.warning(self, "Ошибка", "Файл не найден!")
-            return
+        old_path = self.settings_model.get_db_path()
+        
+        db_changed = False
+        
+        if new_path and new_path != old_path:
+            if os.path.exists(new_path):
+                self.settings_model.set_db_path(new_path)
+                db_changed = True
+            else:
+                QMessageBox.warning(self, "Ошибка", "Файл не найден!")
+                return
 
         self.settings_changed.emit()
         self.accept()
+        
+        # Если изменился путь к БД — перезапускаем приложение
+        if db_changed:
+            from utils.app_launcher import restart_application
+            QMessageBox.information(
+                self, "Перезапуск",
+                "Путь к базе данных изменён.\nПриложение будет перезапущено."
+            )
+            restart_application()
 
     def create_backup(self):
         db_path = self.settings_model.get_db_path()

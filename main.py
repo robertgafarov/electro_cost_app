@@ -46,25 +46,32 @@ def main():
     try:
         app = QApplication(sys.argv)
         app.setProperty("settings_manager", settings_manager)
-        qss_path = get_resource_path("style.qss")
+        # Определяем путь к файлу темы
+        theme_file = f"resources/themes/{settings.theme}.qss"
+        qss_path = get_resource_path(theme_file)
         app.setApplicationName("Калькулятор Смета")
 
         if qss_path.exists():
             with open(qss_path, "r", encoding="utf-8") as f:
                 app.setStyleSheet(f.read())
-            print(f"✅ Стили загружены: {qss_path}")
+            print(f"✅ Тема '{settings.theme}' загружена: {qss_path}")
         else:
-            print(f"⚠️ Файл стилей не найден: {qss_path}")    
+            print(f"⚠️ Файл темы не найден: {qss_path}. Используем стиль по умолчанию.")
+            # Fallback на старый style.qss
+            fallback_path = get_resource_path("style.qss")
+            if fallback_path.exists():
+                with open(fallback_path, "r", encoding="utf-8") as f:
+                    app.setStyleSheet(f.read())    
 
-        db_path = get_database_path()
+        # Если путь в настройках пустой — используем дефолтный
+        if settings.local_db_path and Path(settings.local_db_path).exists():
+            db_path = Path(settings.local_db_path)
+            logger.info(f"📂 Используем БД из настроек: {db_path}")
+        else:
+            db_path = APP_DATA_DIR / "equipment.db"
+            logger.info(f"📂 Используем БД по умолчанию: {db_path}")
 
-        # Логирование пути к БД (исправленная версия)
-        import os
-
-        logger.info(f"📂 Путь к базе данных: {db_path}")
-        logger.info(
-            f"📂 Файл существует: {os.path.exists(db_path)}"
-        )  # ← Используем os.path
+        logger.info(f"📂 Файл существует: {db_path.exists()}")
 
         db_manager = DatabaseManager(db_path)
         db_manager.init_db()

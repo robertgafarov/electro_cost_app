@@ -1,0 +1,57 @@
+/* Базовый шрифт для всего приложения */
+* {
+    font-family: "Segoe UI", "Arial", sans-serif;
+    font-size: 10pt;
+}
+
+/* Таблицы */
+QTableView {
+    font-size: 11pt;
+    gridline-color: #dcdcdc;
+}
+
+/* Кнопки */
+QPushButton {
+    font-weight: bold;
+    padding: 6px 12px;
+}
+
+/* Заголовки колонок */
+QHeaderView::section {
+    background-color: #f0f0f0;
+    font-weight: bold;
+    padding: 4px;
+    border: 1px solid #c0c0c0;
+}
+
+/* Стиль для самих вкладок (кнопок) */
+QTabBar::tab {
+    /* Фиксируем ширину и высоту */
+    min-width: 30px;
+    max-width: 30px;
+    min-height: 145px;
+    max-height: 145px;
+
+    font-family: "Segoe UI";
+    font-size: 12pt;
+    font-weight: bold;       /* Жирный шрифт */
+    padding: 8px 20px;       /* Отступы внутри вкладки */
+    background-color: #e0e0e0;
+    border: 1px solid #c0c0c0;
+    border-bottom: none;     /* Убираем нижнюю границу, чтобы сливалось с контентом */
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    margin-right: 2px;       /* Небольшой зазор между вкладками */
+}
+
+/* Стиль для активной (выбранной) вкладки */
+QTabBar::tab:selected {
+    background-color: #ffffff;
+    color: #000000;
+    border-bottom: 2px solid #0078d7; /* Синяя полоска снизу */
+}
+
+/* Стиль при наведении мыши */
+QTabBar::tab:hover {
+    background-color: #f0f0f0;
+}

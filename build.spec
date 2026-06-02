@@ -6,7 +6,8 @@ a = Analysis(
     binaries=[],
     datas=[
         ('database/schema.sql', 'database'),  # Копируем схему БД
-        ('style.qss', '.'), 
+        ('style.qss', '.'),
+        ('resources/themes', 'resources/themes'), 
     ],
     hiddenimports=['PyQt6.QtGui', 'PyQt6.QtWidgets', 'openpyxl'],
     noarchive=False,

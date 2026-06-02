@@ -3,6 +3,15 @@ from ui.components_view import ComponentsView
 from ui.assemblies_view import AssembliesView
 from ui.projects_view import ProjectsView
 from PyQt6.QtCore import pyqtSignal
+import sys
+from pathlib import Path
+
+
+def get_resource_path(relative_path: str) -> Path:
+    """Работает и из исходников, и из exe."""
+    if getattr(sys, 'frozen', False):
+        return Path(sys._MEIPASS) / relative_path
+    return Path(__file__).parent.parent / relative_path
 
 class MainWindow(QMainWindow):
     # Сигнал для уведомления об изменении каталога компонентов
@@ -59,23 +68,16 @@ class MainWindow(QMainWindow):
         """Применяет изменения настроек (пока только тема)."""
         from utils.settings_manager import SettingsManager
         from config.settings import APP_DATA_DIR
+        from PyQt6.QtWidgets import QApplication
         
         manager = SettingsManager(APP_DATA_DIR)
         settings = manager.load()
         
-        # Применяем тему (пока используем один файл, в Фазе 3 разделим на light/dark)
-        app = self.window().windowHandle()
-        if app:
-            from PyQt6.QtWidgets import QApplication
-            from pathlib import Path
-            import sys
-            
-            def get_resource_path(relative_path: str) -> Path:
-                if getattr(sys, 'frozen', False):
-                    return Path(sys._MEIPASS) / relative_path
-                return Path(__file__).parent.parent / relative_path
-            
-            qss_path = get_resource_path("style.qss")
-            if qss_path.exists():
-                with open(qss_path, 'r', encoding='utf-8') as f:
-                    QApplication.instance().setStyleSheet(f.read())
+        # Загружаем новую тему
+        theme_file = f"resources/themes/{settings.theme}.qss"
+        qss_path = get_resource_path(theme_file)
+        
+        if qss_path.exists():
+            with open(qss_path, 'r', encoding='utf-8') as f:
+                QApplication.instance().setStyleSheet(f.read())
+            print(f"✅ Тема переключена на '{settings.theme}'")
