@@ -1,6 +1,9 @@
+# ui/projects_view.py
+
 from PyQt6.QtWidgets import (
     QWidget,
     QVBoxLayout,
+    QHBoxLayout,
     QPushButton,
     QTableView,
     QHeaderView,
@@ -46,10 +49,14 @@ class ProjectsView(QWidget):
         btn_delete.clicked.connect(self.on_delete_clicked)
         btn_export.clicked.connect(self.on_export_clicked)
 
-        layout.addWidget(btn_add)
-        layout.addWidget(btn_edit)
-        layout.addWidget(btn_delete)
-        layout.addWidget(btn_export)
+        btn_layout = QHBoxLayout()
+        btn_layout.addWidget(btn_add)
+        btn_layout.addWidget(btn_edit)
+        btn_layout.addWidget(btn_delete)
+        btn_layout.addWidget(btn_export) 
+        
+
+        layout.addLayout(btn_layout) 
 
         self.setLayout(layout)
         self.load_data()

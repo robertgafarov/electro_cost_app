@@ -1,6 +1,9 @@
+# ui/assemblies_view.py
+
 from PyQt6.QtWidgets import (
     QWidget,
     QVBoxLayout,
+    QHBoxLayout,
     QPushButton,
     QTableView,
     QHeaderView,
@@ -53,12 +56,20 @@ class AssembliesView(QWidget):
         btn_export.clicked.connect(self.on_export_clicked)
         btn_import.clicked.connect(self.on_import_clicked)
 
-        layout.addWidget(btn_add)
-        layout.addWidget(btn_edit)
-        layout.addWidget(btn_delete)
-        layout.addWidget(btn_duplicate)
-        layout.addWidget(btn_export)
-        layout.addWidget(btn_import)
+        # Ряд 1: CRUD-операции
+        crud_layout = QHBoxLayout()
+        crud_layout.addWidget(btn_add)
+        crud_layout.addWidget(btn_edit)
+        crud_layout.addWidget(btn_delete)
+        crud_layout.addWidget(btn_duplicate)
+        layout.addLayout(crud_layout)
+
+        # Ряд 2: Импорт/Экспорт
+        io_layout = QHBoxLayout()
+        io_layout.addWidget(btn_export)
+        io_layout.addWidget(btn_import)
+        # io_layout.addStretch() # притягивает кнопки к краю
+        layout.addLayout(io_layout)
 
         self.setLayout(layout)
         self.load_data()
