@@ -1,62 +1,104 @@
+# ui/components_view.py
+
 from PyQt6.QtWidgets import (
     QWidget,
     QVBoxLayout,
+    QHBoxLayout,
     QPushButton,
     QTableView,
     QHeaderView,
     QMessageBox,
     QAbstractItemView,
+    QLineEdit,
+    QComboBox,
+    QLabel,
 )
 from PyQt6.QtCore import Qt
 from services.component_service import ComponentService
-from ui.models.component_table_model import ComponentTableModel
-from ui.dialogs.component_dialog import ComponentDialog  # ← новый импорт
+from ui.models.component_table_model import (
+    ComponentTableModel,
+    ComponentFilterProxyModel,
+)
+from ui.dialogs.component_dialog import ComponentDialog
 from models.component import Component
 import logging
+
 logger = logging.getLogger("ElectroSmeta.UI.ComponentsView")
+
 
 class ComponentsView(QWidget):
     def __init__(self, db_manager):
         super().__init__()
         self.db_manager = db_manager
         self.service = ComponentService(db_manager)
-        self.status_manager = None  # Будет установлен из MainWindow
+        self.status_manager = None
+        self.proxy_model = None  # Будет создан в load_data
 
         layout = QVBoxLayout()
+
+        # === Панель фильтров ===
+        filter_layout = QHBoxLayout()
+
+        # Поиск по наименованию
+        filter_layout.addWidget(QLabel("🔍"))
+        self.search_input = QLineEdit()
+        self.search_input.setPlaceholderText("Поиск по наименованию...")
+        self.search_input.textChanged.connect(self._apply_filters)
+        filter_layout.addWidget(self.search_input)
+
+        # Фильтр по категории
+        filter_layout.addWidget(QLabel("Категория:"))
+        self.category_filter = QComboBox()
+        self.category_filter.addItem("Все")
+        self.category_filter.currentTextChanged.connect(self._apply_filters)
+        filter_layout.addWidget(self.category_filter)
+
+        # Фильтр по производителю
+        filter_layout.addWidget(QLabel("Производитель:"))
+        self.manufacturer_filter = QComboBox()
+        self.manufacturer_filter.addItem("Все")
+        self.manufacturer_filter.currentTextChanged.connect(self._apply_filters)
+        filter_layout.addWidget(self.manufacturer_filter)
+
+        # Кнопка сброса
+        btn_reset = QPushButton("Сбросить")
+        btn_reset.clicked.connect(self._reset_filters)
+        filter_layout.addWidget(btn_reset)
+
+        layout.addLayout(filter_layout)
+
+        # === Таблица ===
         self.table = QTableView()
-        # === ВЫДЕЛЕНИЕ СТРОК, А НЕ ЯЧЕЕК ===
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        # ===================================
         layout.addWidget(self.table)
 
-        # Создаем кнопки
+        # === Кнопки ===
+        btn_layout = QHBoxLayout()
         btn_add = QPushButton("Добавить")
         btn_edit = QPushButton("Редактировать")
         btn_delete = QPushButton("Удалить")
         btn_import = QPushButton("Импорт из Excel")
 
-        # Подключаем обработчик кнопок
         btn_add.clicked.connect(self.on_add_clicked)
         btn_edit.clicked.connect(self.on_edit_selected)
         btn_delete.clicked.connect(self.on_delete_clicked)
         btn_import.clicked.connect(self.on_import_clicked)
 
-        self.table.doubleClicked.connect(self.on_edit_clicked)  # ← двойной клик
+        self.table.doubleClicked.connect(self.on_edit_clicked)
 
-        layout.addWidget(btn_add)
-        layout.addWidget(btn_edit)
-        layout.addWidget(btn_delete)
-        layout.addWidget(btn_import)
+        btn_layout.addWidget(btn_add)
+        btn_layout.addWidget(btn_edit)
+        btn_layout.addWidget(btn_delete)
+        btn_layout.addWidget(btn_import)
+        layout.addLayout(btn_layout)
 
         self.setLayout(layout)
-
-        # --- Загружаем данные и подключаем модель ---
         self.load_data()
-        
-        #  Подписываемся на сигнал обновления каталога
+
+        # Подписка на сигнал обновления каталога
         main_win = self.window()
-        if hasattr(main_win, 'components_changed'):
+        if hasattr(main_win, "components_changed"):
             main_win.components_changed.connect(self.load_data)
             logger.info("✅ Подписан на сигнал components_changed")
         else:
@@ -66,23 +108,83 @@ class ComponentsView(QWidget):
         """Получает ссылку на менеджер статус-бара."""
         self.status_manager = status_manager
 
+    def _apply_filters(self):
+        """Применяет все фильтры к proxy-модели."""
+        if self.proxy_model is None:
+            return
+
+        category = self.category_filter.currentText()
+        manufacturer = self.manufacturer_filter.currentText()
+        text = self.search_input.text()
+
+        self.proxy_model.set_category_filter(category)
+        self.proxy_model.set_manufacturer_filter(manufacturer)
+        self.proxy_model.set_text_filter(text)
+
+    def _reset_filters(self):
+        """Сбрасывает все фильтры."""
+        self.search_input.clear()
+        self.category_filter.setCurrentText("Все")
+        self.manufacturer_filter.setCurrentText("Все")
+
+    def _get_component_from_index(self, proxy_index):
+        """Получает компонент по индексу proxy-модели."""
+        if not proxy_index.isValid():
+            return None
+        source_index = self.proxy_model.mapToSource(proxy_index)
+        return self.components[source_index.row()]
+
     def load_data(self):
         """Загружает компоненты из БД и обновляет таблицу."""
         logger.info("🔄 Обновление таблицы компонентов...")
-        # components = self.service.get_all_components()
-        self.components = (
-            self.service.get_all_components()
-        )  # кэшируем для быстрого доступа
-        model = ComponentTableModel(self.components)
-        self.table.setModel(model)
+        self.components = self.service.get_all_components()
 
-        # Автоматически растягиваем столбцы
-        # self.table.resizeColumnsToContents()
+        # Создаём source-модель
+        source_model = ComponentTableModel(self.components)
 
-        # Настройка фиксированной ширины
-        # Порядок колонок: Наименование, Производитель, Категория, Артикул, Ед. изм, Цена
+        # Создаём или обновляем proxy-модель
+        if self.proxy_model is None:
+            self.proxy_model = ComponentFilterProxyModel(self)
+
+        self.proxy_model.setSourceModel(source_model)
+        self.table.setModel(self.proxy_model)
+
+        # Заполняем фильтры (сохраняем текущий выбор)
+        current_category = self.category_filter.currentText()
+        current_manufacturer = self.manufacturer_filter.currentText()
+
+        self.category_filter.blockSignals(True)  # Блокируем сигналы при обновлении
+        self.manufacturer_filter.blockSignals(True)
+
+        self.category_filter.clear()
+        self.category_filter.addItem("Все")
+        categories = sorted(set(c.category for c in self.components if c.category))
+        self.category_filter.addItems(categories)
+
+        self.manufacturer_filter.clear()
+        self.manufacturer_filter.addItem("Все")
+        manufacturers = sorted(
+            set(c.manufacturer for c in self.components if c.manufacturer)
+        )
+        self.manufacturer_filter.addItems(manufacturers)
+
+        # Восстанавливаем выбор
+        if current_category in [
+            self.category_filter.itemText(i)
+            for i in range(self.category_filter.count())
+        ]:
+            self.category_filter.setCurrentText(current_category)
+        if current_manufacturer in [
+            self.manufacturer_filter.itemText(i)
+            for i in range(self.manufacturer_filter.count())
+        ]:
+            self.manufacturer_filter.setCurrentText(current_manufacturer)
+
+        self.category_filter.blockSignals(False)
+        self.manufacturer_filter.blockSignals(False)
+
+        # Настройка колонок
         fixed_widths = [280, 140, 110, 160, 80, 100]
-
         header = self.table.horizontalHeader()
         for col_index, width in enumerate(fixed_widths):
             header.resizeSection(col_index, width)
@@ -91,6 +193,9 @@ class ComponentsView(QWidget):
         header.setSectionsMovable(False)
         header.setDefaultAlignment(Qt.AlignmentFlag.AlignCenter)
         self.table.verticalHeader().setVisible(False)
+
+        # Применяем текущие фильтры
+        self._apply_filters()
 
     def on_add_clicked(self):
         """Открывает диалог добавления компонента."""
@@ -101,7 +206,7 @@ class ComponentsView(QWidget):
         # 2. Создаём диалог и передаём список
         dialog = ComponentDialog(self)
         dialog.set_manufacturers(manufacturers)
-        dialog.set_categories(categories)         # ← Передаём в диалог
+        dialog.set_categories(categories)  # ← Передаём в диалог
 
         # 3. Подключаем сигнал и открываем
         dialog.component_accepted.connect(self.on_component_accepted)
@@ -111,7 +216,9 @@ class ComponentsView(QWidget):
         """Редактирование по двойному клику"""
         if not index.isValid():
             return
-        comp = self.components[index.row()]
+        comp = self._get_component_from_index(index)
+        if comp is None:
+            return
         self._open_edit_dialog(comp)
 
     def on_edit_selected(self):
@@ -122,7 +229,7 @@ class ComponentsView(QWidget):
                 self, "Информация", "Выберите компонент для редактирования."
             )
             return
-        comp = self.components[indexes[0].row()]
+        comp = self._get_component_from_index(indexes[0])
         self._open_edit_dialog(comp)
 
     def _open_edit_dialog(self, comp: Component):
@@ -130,7 +237,7 @@ class ComponentsView(QWidget):
         categories = self.service.get_all_categories()  # ← Загружаем категории
         dialog = ComponentDialog(self)
         dialog.set_manufacturers(manufacturers)
-        dialog.set_categories(categories)         # ← Передаём в диалог
+        dialog.set_categories(categories)  # ← Передаём в диалог
         dialog.set_edit_data(comp)
         dialog.component_accepted.connect(self.on_component_accepted)
         dialog.exec()
@@ -171,7 +278,7 @@ class ComponentsView(QWidget):
             )
             return
 
-        comp = self.components[indexes[0].row()]
+        comp = self._get_component_from_index(indexes[0])
         reply = QMessageBox.question(
             self,
             "Подтверждение",
@@ -189,29 +296,28 @@ class ComponentsView(QWidget):
     def on_import_clicked(self):
         from PyQt6.QtWidgets import QFileDialog
         from utils.excel_importer import import_components_from_excel
-        
+
         file_path, _ = QFileDialog.getOpenFileName(
             self, "Импорт из Excel", "", "Excel Files (*.xlsx *.xls)"
         )
         if not file_path:
             return
-        
+
         components, errors = import_components_from_excel(file_path)
-        
+
         # Сохраняем в БД
         added = 0
         for comp in components:
             if self.service.add_component(comp):
                 added += 1
-        
+
         # Показываем результат
         message = f"✅ Добавлено: {added}\n"
         if errors:
             message += f"⚠️ Пропущено: {len(errors)}\n\n" + "\n".join(errors[:5])
             if len(errors) > 5:
                 message += f"\n... и ещё {len(errors) - 5}"
-        
+
         if self.status_manager:
             self.status_manager.show_success(f"Импорт завершён: {added} компонентов")
         self.load_data()
-        
