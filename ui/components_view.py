@@ -188,7 +188,7 @@ class ComponentsView(QWidget):
         header = self.table.horizontalHeader()
         for col_index, width in enumerate(fixed_widths):
             header.resizeSection(col_index, width)
-            header.setSectionResizeMode(col_index, QHeaderView.ResizeMode.Fixed)
+            header.setSectionResizeMode(col_index, QHeaderView.ResizeMode.Interactive) # менять ширину столбцов, вместо Fixed
 
         header.setSectionsMovable(False)
         header.setDefaultAlignment(Qt.AlignmentFlag.AlignCenter)

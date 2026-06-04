@@ -1,6 +1,7 @@
 from PyQt6.QtWidgets import QMainWindow, QTabWidget, QStatusBar, QPushButton
 from ui.components_view import ComponentsView
 from ui.assemblies_view import AssembliesView
+from ui.parser_view import ParserView
 from ui.projects_view import ProjectsView
 from utils.status_bar_manager import StatusBarManager
 from PyQt6.QtCore import pyqtSignal
@@ -33,12 +34,15 @@ class MainWindow(QMainWindow):
         self.components_view = ComponentsView(db_manager)
         self.assemblies_view = AssembliesView(db_manager)
         self.projects_view = ProjectsView(db_manager)
+        self.parser_view = ParserView(db_manager)
+        self.parser_view.set_components_view(self.components_view)
         self.assemblies_view.set_components_view(self.components_view)
         
         self.tabs.setTabPosition(QTabWidget.TabPosition.West)  # Вкладки слева
         self.tabs.addTab(self.projects_view, "Проекты")
         self.tabs.addTab(self.assemblies_view, "Сборки")
         self.tabs.addTab(self.components_view, "Компоненты")
+        self.tabs.addTab(self.parser_view, "Парсер")
         self.tabs.currentChanged.connect(self._on_tab_changed)
 
         self.projects_view.set_assemblies_view(self.assemblies_view)
@@ -66,6 +70,7 @@ class MainWindow(QMainWindow):
         self.projects_view.set_status_manager(self.status_manager)
         self.assemblies_view.set_status_manager(self.status_manager)
         self.components_view.set_status_manager(self.status_manager)
+        self.parser_view.set_status_manager(self.status_manager)
 
         
 
