@@ -151,6 +151,7 @@ class ComponentsView(QWidget):
         indexes = self.table.selectionModel().selectedRows()
         if not indexes:
             self.description_text.clear()
+            self.description_text.setPlainText("Описание отсутствует")
             return
         
         comp = self._get_component_from_index(indexes[0])
@@ -158,6 +159,9 @@ class ComponentsView(QWidget):
             self.description_text.setPlainText(comp.description)
         else:
             self.description_text.setPlainText("Описание отсутствует")
+
+        # Принудительно обновляем визуальное выделение
+        self.table.viewport().update()    
 
     def load_data(self):
         """Загружает компоненты из БД и обновляет таблицу."""
@@ -221,6 +225,19 @@ class ComponentsView(QWidget):
 
         # Применяем текущие фильтры
         self._apply_filters()
+
+        # Блокируем сигналы, чтобы не срабатывал _on_selection_changed
+        self.table.selectionModel().blockSignals(True)
+        
+        # Снимаем выделение
+        self.table.clearSelection()
+        
+        # Принудительно обновляем viewport (визуальную часть таблицы)
+        self.table.viewport().update()
+        
+        # Разблокируем сигналы
+        self.table.selectionModel().blockSignals(False)
+
         # подключаем сигнал выбора строки 
         try:
             self.table.selectionModel().selectionChanged.disconnect()

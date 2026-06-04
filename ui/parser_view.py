@@ -18,8 +18,10 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtCore import Qt, QAbstractTableModel
 from utils.excel_parser import ExcelParser
+from utils.pdf_parser import PDFParser
 from services.component_service import ComponentService
 from models.component import Component
+from pathlib import Path
 import logging
 
 logger = logging.getLogger("ElectroSmeta.UI.ParserView")
@@ -199,34 +201,41 @@ class ParserView(QWidget):
         self.setLayout(layout)
 
     def select_file(self):
-        """Открывает диалог выбора файла."""
+        """Открывает диалог выбора файла (Excel или PDF)."""
         file_path, _ = QFileDialog.getOpenFileName(
-            self, "Выберите Excel файл", "", "Excel Files (*.xlsx *.xls)"
+            self, "Выберите файл", "", "Excel Files (*.xlsx *.xls);;PDF Files (*.pdf)"
         )
-
+        
         if not file_path:
             return
-
+        
         self.file_label.setText(file_path)
-
-        # Загружаем файл
-        self.parser = ExcelParser(file_path)
+        
+        # Определяем тип файла и загружаем
+        suffix = Path(file_path).suffix.lower()
+        
+        if suffix in ['.xlsx', '.xls']:
+            self.parser = ExcelParser(file_path)
+        elif suffix == '.pdf':
+            self.parser = PDFParser(file_path)
+        else:
+            QMessageBox.critical(self, "Ошибка", "Неподдерживаемый формат файла")
+            return
+        
         if not self.parser.load():
             QMessageBox.critical(self, "Ошибка", "Не удалось загрузить файл")
             return
-
+        
         # Показываем предпросмотр
         preview_data = self.parser.get_preview_data(max_rows=20)
         self.preview_table.setModel(PreviewTableModel(preview_data))
         self.preview_table.resizeColumnsToContents()
-
+        
         # Заполняем выпадающие списки колонок
         self._populate_column_combos()
-
+        
         if self.status_manager:
-            self.status_manager.show_success(
-                f"Файл загружен: {self.parser.get_row_count()} строк"
-            )
+            self.status_manager.show_success(f"Файл загружен: {self.parser.get_row_count()} строк")
 
     def _populate_column_combos(self):
         """Заполняет выпадающие списки номерами колонок (с 1, как в Excel)."""
