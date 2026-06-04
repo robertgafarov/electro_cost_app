@@ -12,6 +12,7 @@ from PyQt6.QtWidgets import (
     QLineEdit,
     QComboBox,
     QLabel,
+    QTextEdit,
 )
 from PyQt6.QtCore import Qt
 from services.component_service import ComponentService
@@ -73,6 +74,17 @@ class ComponentsView(QWidget):
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         layout.addWidget(self.table)
 
+        # === Поле описания ===
+        self.description_label = QLabel("Описание:")
+        self.description_label.setStyleSheet("font-weight: bold; margin-top: 10px;")
+        layout.addWidget(self.description_label)
+        
+        self.description_text = QTextEdit()
+        self.description_text.setReadOnly(True)
+        self.description_text.setMaximumHeight(80)
+        self.description_text.setPlaceholderText("Выберите компонент для просмотра описания")
+        layout.addWidget(self.description_text)
+
         # === Кнопки ===
         btn_layout = QHBoxLayout()
         btn_add = QPushButton("Добавить")
@@ -86,7 +98,7 @@ class ComponentsView(QWidget):
         btn_import.clicked.connect(self.on_import_clicked)
 
         self.table.doubleClicked.connect(self.on_edit_clicked)
-
+        
         btn_layout.addWidget(btn_add)
         btn_layout.addWidget(btn_edit)
         btn_layout.addWidget(btn_delete)
@@ -133,6 +145,19 @@ class ComponentsView(QWidget):
             return None
         source_index = self.proxy_model.mapToSource(proxy_index)
         return self.components[source_index.row()]
+
+    def _on_selection_changed(self, selected, deselected):
+        """Обновляет поле описания при выборе строки."""
+        indexes = self.table.selectionModel().selectedRows()
+        if not indexes:
+            self.description_text.clear()
+            return
+        
+        comp = self._get_component_from_index(indexes[0])
+        if comp and hasattr(comp, 'description') and comp.description:
+            self.description_text.setPlainText(comp.description)
+        else:
+            self.description_text.setPlainText("Описание отсутствует")
 
     def load_data(self):
         """Загружает компоненты из БД и обновляет таблицу."""
@@ -196,6 +221,15 @@ class ComponentsView(QWidget):
 
         # Применяем текущие фильтры
         self._apply_filters()
+        # подключаем сигнал выбора строки 
+        try:
+            self.table.selectionModel().selectionChanged.disconnect()
+        except (TypeError, RuntimeError):
+            pass  # Если ещё не было подключено
+        
+        self.table.selectionModel().selectionChanged.connect(self._on_selection_changed)
+        # Обновляем описание для текущей выбранной строки (если есть)
+        self._on_selection_changed(None, None)
 
     def on_add_clicked(self):
         """Открывает диалог добавления компонента."""
